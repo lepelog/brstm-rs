@@ -82,14 +82,19 @@ pub fn only_set_fixed<R: Rng>(
     rng: &mut R,
     vanilla_songs: Vec<VanillaInfo>,
     music_packs: Vec<MusicPack>,
+    in_order: bool,
 ) -> Vec<PatchEntry> {
     let mut replacements: HashMap<String, Vec<Rc<CustomMusicInfo>>> = HashMap::new();
     for pack in music_packs.into_iter() {
         for (vanilla_name, replacement) in pack.replacements {
-            replacements
-                .entry(vanilla_name)
-                .or_default()
-                .push(replacement);
+            let entry = replacements.entry(vanilla_name);
+            if in_order {
+                entry.or_insert(vec![replacement]);
+            } else {
+                entry
+                    .or_default()
+                    .push(replacement);
+            }
         }
     }
     vanilla_songs
@@ -276,14 +281,13 @@ pub fn execute_patches(
                     Err(e) => {
                         error!(
                             "Error opening custom file {} again, skipping: {e:?}",
-                            &new_name
+                            new_name
                         );
                         continue;
                     }
                     Ok(f) => f,
                 };
-                // TODO: use unwrap_or_clone once that gets stabilized
-                let custom_info = Rc::try_unwrap(c).unwrap_or_else(|rc| (*rc).clone());
+                let custom_info = Rc::unwrap_or_clone(c);
                 match custom_info.brstm_info.into_with_data(&mut f) {
                     Err(e) => {
                         error!("Error reading song from {}, skipping: {e:?}", &new_name);

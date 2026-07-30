@@ -47,6 +47,7 @@ enum VanillaMode {
     Normal,
     Limit,
     ReplacementsOnly,
+    ReplacementsOnlyInOrder,
 }
 
 fn main() {
@@ -97,8 +98,8 @@ fn main() {
     let music_packs = read_all_music_packs(&custom_dir).unwrap();
     let vanilla_songs = vanilla_info::load();
 
-    let patches = if args.vanilla_mode == VanillaMode::ReplacementsOnly {
-        only_set_fixed(&mut rng, vanilla_songs, music_packs)
+    let patches = if args.vanilla_mode == VanillaMode::ReplacementsOnly || args.vanilla_mode == VanillaMode::ReplacementsOnlyInOrder {
+        only_set_fixed(&mut rng, vanilla_songs, music_packs, args.vanilla_mode == VanillaMode::ReplacementsOnlyInOrder)
     } else {
         randomize(
             &mut rng,
